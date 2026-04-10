@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Лига</title>
+<style>
+body{margin:0;font-family:Arial;background:#0b0b0b;color:#fff}
+header{background:linear-gradient(90deg,#ff6a00,#ff8c00);padding:15px;display:flex;justify-content:space-between;align-items:center}
+nav a{color:#fff;margin:0 10px;text-decoration:none;font-weight:bold}
+.container{max-width:1100px;margin:auto;padding:20px}
+section{display:none}
+section.active{display:block}
+.card{background:#151515;padding:20px;border-radius:16px;margin-bottom:20px;box-shadow:0 0 20px rgba(255,140,0,.25)}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px;text-align:center;border-bottom:1px solid #333}
+th{background:#ff6a00}
+button{background:#ff6a00;border:none;color:#fff;padding:10px;border-radius:8px;cursor:pointer}
+input{padding:10px;border:none;border-radius:8px;width:100%;margin-bottom:10px}
+.match{display:flex;justify-content:space-between;padding:10px;border-bottom:1px solid #333}
+.admin{background:#111;padding:15px;border-radius:12px}
+</style>
+</head>
+<body>
+<header>
+<h1 id="leagueTitle">Моя лига</h1>
+<nav>
+<a onclick="show('home')">Главная</a>
+<a onclick="show('table')">Таблица</a>
+<a onclick="show('matches')">Матчи</a>
+<a onclick="show('admin')">Админ</a>
+</nav>
+</header>
+<div class="container">
+
+<section id="home" class="active">
+<div class="card">
+<h2>О лиге</h2>
+<input id="logoUpload" type="file">
+<img id="logo" style="max-width:120px;margin-top:10px">
+</div>
+</section>
+
+<section id="table">
+<div class="card">
+<h2>Таблица</h2>
+<table>
+<thead><tr><th>Команда</th><th>И</th><th>В</th><th>Н</th><th>П</th><th>Г</th><th>О</th></tr></thead>
+<tbody id="tableBody"></tbody>
+</table>
+</div>
+</section>
+
+<section id="matches">
+<div class="card">
+<h2>Матчи</h2>
+<div id="matchList"></div>
+</div>
+</section>
+
+<section id="admin">
+<div class="card">
+<h3>Вход</h3>
+<input type="password" id="pass">
+<button onclick="login()">Войти</button>
+</div>
+
+<div id="panel" class="admin" style="display:none">
+<h3>Управление</h3>
+
+<h4>Добавить команду</h4>
+<input id="teamName" placeholder="Название">
+<button onclick="addTeam()">Добавить</button>
+
+<h4>Добавить матч</h4>
+<input id="teamA" placeholder="Команда A">
+<input id="score" placeholder="2:1">
+<input id="teamB" placeholder="Команда B">
+<button onclick="addMatch()">Сохранить матч</button>
+
+</div>
+</section>
+
+</div>
+<script>
+let password="1234";
+let isAdmin=false;
+
+let teams=JSON.parse(localStorage.getItem('teams'))||[];
+let matches=JSON.parse(localStorage.getItem('matches'))||[];
+
+function save(){
+localStorage.setItem('teams',JSON.stringify(teams));
+localStorage.setItem('matches',JSON.stringify(matches));
+}
+
+function show(id){
+document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+}
+
+function login(){
+if(document.getElementById('pass').value===password){
+isAdmin=true;
+document.getElementById('panel').style.display='block';
+}
+}
+
+function addTeam(){
+if(!isAdmin)return;
+teams.push({name:teamName.value,played:0,w:0,d:0,l:0,goals:0,points:0});
+save();render();
+}
+
+function addMatch(){
+if(!isAdmin)return;
+let a=teamA.value;
+let b=teamB.value;
+let s=score.value.split(':');
+let g1=parseInt(s[0]);
+let g2=parseInt(s[1]);
+
+let t1=teams.find(t=>t.name===a);
+let t2=teams.find(t=>t.name===b);
+if(!t1||!t2)return alert('Нет команды');
+
+// обновление статистики
+t1.played++; t2.played++;
+t1.goals+=g1; t2.goals+=g2;
+
+if(g1>g2){t1.w++; t2.l++; t1.points+=3}
+else if(g1<g2){t2.w++; t1.l++; t2.points+=3}
+else{t1.d++; t2.d++; t1.points++; t2.points++}
+
+matches.push(`${a} ${g1}:${g2} ${b}`);
+
+save();render();
+}
+
+function render(){
+// таблица
+let tb=document.getElementById('tableBody'); tb.innerHTML='';
+teams.sort((a,b)=>b.points-a.points);
+teams.forEach(t=>{
+tb.innerHTML+=`<tr><td>${t.name}</td><td>${t.played}</td><td>${t.w}</td><td>${t.d}</td><td>${t.l}</td><td>${t.goals}</td><td>${t.points}</td></tr>`;
+});
+
+// матчи
+let ml=document.getElementById('matchList'); ml.innerHTML='';
+matches.slice().reverse().forEach(m=>{
+ml.innerHTML+=`<div class='match'>${m}</div>`;
+});
+}
+
+// logo
+logoUpload.onchange=e=>{
+let r=new FileReader();
+r.onload=()=>{logo.src=r.result;localStorage.setItem('logo',r.result)};
+r.readAsDataURL(e.target.files[0]);
+}
+let l=localStorage.getItem('logo'); if(l)logo.src=l;
+
+render();
+</script>
+</body>
+</html>
